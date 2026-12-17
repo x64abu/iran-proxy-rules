@@ -3,6 +3,8 @@
 This repository will contain routing rules for Shadowrocket, Stash and Clash.
 This repository is a fork of [bootmortis/iran-hosted-domains](https://github.com/bootmortis/iran-hosted-domains), with several modifications and additional routing rules.
 
+The `Sync Upstream Domains` GitHub Action checks the upstream domain list every six hours. When it finds a domain not already configured in this fork, it adds it to `custom_domains.py` and runs the existing release build workflow.
+
 You can always find the latest version in the [release page][link-release]. 
 
 A lot of services and domains are outside of Iran and they are restricted or blocked,
