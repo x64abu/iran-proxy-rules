@@ -599,6 +599,10 @@ custom_domains = {
         "zinoatlasco.com",
         "zoodfood.com",
         "zoomg.ir",
+        "11l.eu",
+        "hapoochi.com",
+        "phamiteb.com",
+        "telewebion.net",
     ],
     "remove": [
         "eset.com",
