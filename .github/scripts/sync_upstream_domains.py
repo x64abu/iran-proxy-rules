@@ -1,7 +1,9 @@
 import ast
 import os
 import re
+import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
@@ -11,11 +13,33 @@ UPSTREAM_URL = (
 )
 LOCAL_PATH = Path("src/data/custom_domains.py")
 DOMAIN_KEYS = ("direct", "proxy", "remove")
+MAX_FETCH_ATTEMPTS = 5
+INITIAL_RETRY_DELAY = 1
+RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
 DOMAIN_PATTERN = re.compile(
     r"(?=.{1,253}\Z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)"
     r"(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*\Z",
     re.IGNORECASE,
 )
+
+
+def fetch_upstream_source():
+    for attempt in range(MAX_FETCH_ATTEMPTS):
+        try:
+            with urlopen(UPSTREAM_URL, timeout=30) as response:
+                return response.read().decode("utf-8")
+        except HTTPError as error:
+            if (
+                error.code not in RETRYABLE_HTTP_STATUSES
+                or attempt == MAX_FETCH_ATTEMPTS - 1
+            ):
+                raise
+            delay = INITIAL_RETRY_DELAY * 2**attempt
+            print(
+                f"Upstream returned HTTP {error.code}; "
+                f"retrying in {delay}s (attempt {attempt + 2}/{MAX_FETCH_ATTEMPTS})."
+            )
+            time.sleep(delay)
 
 
 def parse_domain_lists(source):
@@ -95,9 +119,7 @@ def add_missing_domains(source, upstream_domains):
 
 
 def main():
-    with urlopen(UPSTREAM_URL, timeout=30) as response:
-        upstream_source = response.read().decode("utf-8")
-
+    upstream_source = fetch_upstream_source()
     upstream_domains = parse_domain_lists(upstream_source)["direct"]
     source = LOCAL_PATH.read_text(encoding="utf-8")
     updated_source, added_domains = add_missing_domains(source, upstream_domains)
